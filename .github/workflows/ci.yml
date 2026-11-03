@@ -35,21 +35,16 @@ jobs:
             "$RUNNER_TEMP/root.tar.gz" | sha256sum -c -
           mkdir -p .deps
           tar -xzf "$RUNNER_TEMP/root.tar.gz" -C .deps
-          ./scripts/prepare-local-root.sh
       - name: Configure and build
-        run: |
-          ./scripts/with-local-root.sh cmake -S . -B build \
-            -DCMAKE_BUILD_TYPE=Release -DROOTDOOM_BUILD_TESTS=ON \
-            -DROOTDOOM_ENABLE_GUI_TESTS=ON
-          ./scripts/with-local-root.sh cmake --build build --parallel 2
+        run: make build
       - name: Unit, batch graphics, lifecycle and native GUI smoke
-        run: xvfb-run -a ./scripts/with-local-root.sh ctest --test-dir build --output-on-failure
+        run: xvfb-run -a make test
       - name: Sanitize the ROOT-free threaded core
         run: |
-          ./scripts/with-local-root.sh cmake -S . -B build-debug \
+          ./rootdoom.sh exec cmake -S . -B build-debug \
             -DCMAKE_BUILD_TYPE=Debug -DROOTDOOM_BUILD_TESTS=ON \
             -DROOTDOOM_ENABLE_SANITIZERS=ON
-          ./scripts/with-local-root.sh cmake --build build-debug --target test_runtime_core --parallel 2
+          ./rootdoom.sh exec cmake --build build-debug --target test_runtime_core --parallel 2
           ctest --test-dir build-debug --output-on-failure -R '^runtime_core$'
       - name: Test logs on failure
         if: failure()
@@ -68,15 +63,11 @@ jobs:
         run: |
           brew install root
           root-config --version
-          ./scripts/check-environment.sh
+          make check-env
       - name: Configure and build
-        run: |
-          cmake -S . -B build \
-            -DCMAKE_BUILD_TYPE=Release -DROOTDOOM_BUILD_TESTS=ON \
-            -DROOTDOOM_ENABLE_GUI_TESTS=ON
-          cmake --build build --parallel 3
+        run: make build
       - name: Unit, batch graphics, lifecycle and native Cocoa GUI smoke
-        run: ctest --test-dir build --output-on-failure
+        run: make test
       - name: Test logs on failure
         if: failure()
         run: cat build/Testing/Temporary/LastTest.log || true

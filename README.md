@@ -36,46 +36,58 @@ git clone https://github.com/MohamedElashri/ROOTDoom.git
 cd ROOTDoom
 ```
 
-### 2. Activate ROOT
+### 2. Verify ROOT Environment
 
-For a ROOT binary installation, replace `/path/to/root` with its installation
-directory. Keep using this terminal for the remaining steps.
+ROOTDoom automatically detects and configures any ROOT installation:
+- Standard ROOT in `PATH` or system paths (`/usr`, `/usr/local`)
+- Homebrew on macOS (`brew install root`)
+- Conda / Mamba environments (`$CONDA_PREFIX`)
+- Manually activated binary installations (`source /path/to/thisroot.sh`)
+- Project-local ROOT in `.deps/root`
+
+To verify ROOT and your display:
 
 ```sh
-source /path/to/root/bin/thisroot.sh
-root-config --version
+make check-env
+# Or: ./rootdoom.sh check
 ```
-
-If ROOT is supplied by an activated package environment, use that environment's
-setup instead. Homebrew's ROOT is already on your PATH and needs no setup.
-`root` and `root-config` should both be available on your PATH. To check ROOT
-and the native display before building, run `./scripts/check-environment.sh`.
 
 ### 3. Prepare the game data
 
-Supply your own Doom IWAD. Shareware `doom1.wad` can be extracted from the
-original [Doom95 archive](https://www.gamers.org/pub/idgames/idstuff/doom/win95/).
-Keep the file anywhere on your machine and use its absolute path in the launch
-commands below, replacing `/absolute/path/to/doom1.wad`. Game data is not
-bundled or downloaded automatically.
+Supply your own Doom IWAD (e.g. `doom1.wad` or `DOOM.WAD`). Shareware `doom1.wad` can be extracted from the
+original [Doom95 archive](https://www.gamers.org/pub/idgames/idstuff/doom/win95/) or placed in the project root.
+ROOTDoom automatically searches the project root, `.deps/doom-shareware/`, and `rootdoom-data/`.
+You can also specify a custom path via `IWAD=/path/to/doom1.wad` or `--iwad /path/to/doom1.wad`.
 
 ### 4. Build
 
-From the `ROOTDoom` directory, configure and compile:
+Build with `make` (or `./rootdoom.sh build`):
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
+make
 ```
 
-The first configure downloads the pinned doomgeneric sources and requires
-internet access. The build produces `build/rootdoom` and the shared library
-`build/librootdoom.so` (`build/librootdoom.dylib` on macOS).
+To run the full test suite:
+
+```sh
+make test
+```
 
 ### 5. Launch and play
 
+Launch ROOTDoom:
+
 ```sh
-./build/rootdoom --iwad /absolute/path/to/doom1.wad
+make run
+# Or: ./rootdoom.sh play
+```
+
+You can pass optional arguments or a custom WAD:
+
+```sh
+make run ARGS="--wireframe"                  # 3D wireframe geometry mode
+make run RENDERER=classic                    # Software framebuffer renderer
+make run IWAD=/absolute/path/to/doom1.wad    # Specific IWAD path
 ```
 
 Click the canvas to focus it, then use **Enter** to select **New Game** and
@@ -95,14 +107,20 @@ Sound is disabled.
 
 ## Run inside ROOT
 
-After completing steps 1–4, you can launch the game from a ROOT prompt instead.
-From the project directory, in the terminal where ROOT is activated, run:
+You can also launch the game from an interactive ROOT prompt:
 
 ```sh
-root -l
+make run-root
+# Or: ./rootdoom.sh play-root
 ```
 
-At the `root [0]` prompt, load the macro with your IWAD's absolute path:
+Or manually inside `root`:
+
+```sh
+./rootdoom.sh exec root -l
+```
+
+At the `root [0]` prompt:
 
 ```cpp
 .x macros/doom.C("/absolute/path/to/doom1.wad")
@@ -111,10 +129,6 @@ At the `root [0]` prompt, load the macro with your IWAD's absolute path:
 The default geometry renderer runs in the same ROOT process and leaves the
 prompt usable: enter `1+1` to try it. Close the game window, then enter `.q`
 at the ROOT prompt to exit ROOT. Restart ROOT before another game.
-To select the classic backend, pass `"classic"` as the third argument;
-the optional second argument is the data directory. The macro finds the
-library in `build/`; for a custom build, set `ROOTDOOM_LIBRARY` to the absolute
-path of `librootdoom.so` (`librootdoom.dylib` on macOS).
 
 ## How it works
 
@@ -172,7 +186,7 @@ process. The adapter and worker live in `src/DoomPlatformAdapter.cpp` and
 `src/DoomRunner.cpp`, with shared interfaces and queues under
 `include/rootdoom/`. CMake generates the host hooks in the build directory and
 hides private engine symbols to avoid collisions with ROOT's loaded libraries.
-The `macros/` and `scripts/` directories provide entry points, and `tests/`
+The `macros/` directory, `Makefile` and `rootdoom.sh` provide entry points, and `tests/`
 checks geometry, captured pixels, input and shutdown across both backends.
 
 ## License
